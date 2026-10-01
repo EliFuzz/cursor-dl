@@ -1,0 +1,51 @@
+name: Cursor
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions: { contents: write }
+concurrency: cursor-release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Publish latest
+        run: |
+          set -euo pipefail
+          while read -r platform asset; do
+            url=$(curl -fsSL --retry 3 --max-time 30 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36" "https://www.cursor.com/api/download?platform=$platform&releaseTrack=latest" | jq -er .downloadUrl)
+            printf '%s\t%s\n' "$asset" "$url" >> urls
+          done <<'EOF'
+          win32-x64-user Cursor-Windows-x64.exe
+          linux-x64 Cursor-Linux-x64.AppImage
+          darwin-universal Cursor-macOS-universal.dmg
+          EOF
+
+          ver=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' urls | head -1 || true)
+          [ -n "$ver" ] || { echo "failed to extract version" >&2; exit 1; }
+          title="Cursor v$ver"
+
+          if cur=$(gh release view latest --json name --jq .name 2>/dev/null); then
+            [ "$cur" = "$title" ] && exit
+            exists=1
+          else
+            exists=
+          fi
+
+          mkdir dist
+          xargs -P3 -n2 sh -c \
+            'curl -fL --retry 3 --max-time 600 -o "dist/$1" "$2"' _ < urls
+          { echo "# $title"; echo '```'; sha256sum dist/*; echo '```'; } > notes
+          release=(latest --title "$title" --notes-file notes)
+          if [ "$exists" ]; then
+            gh release upload latest dist/* --clobber
+            gh release edit "${release[@]}"
+          else
+            gh release create "${release[@]}" dist/*
+          fi

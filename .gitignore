@@ -1,0 +1,12 @@
+# App
+
+dist/
+*.dmg
+*.exe
+*.AppImage
+notes.md
+checksums.txt
+
+# OS
+.DS_Store
+Thumbs.db

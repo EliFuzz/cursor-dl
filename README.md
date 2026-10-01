@@ -1,1 +1,1 @@
-# cursor-dl
+# Cursor DL
