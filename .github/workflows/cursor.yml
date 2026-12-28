@@ -20,12 +20,12 @@ jobs:
         run: |
           set -euo pipefail
           while read -r platform asset; do
-            url=$(curl -fsSL --retry 3 --max-time 30 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36" "https://www.cursor.com/api/download?platform=$platform&releaseTrack=latest" | jq -er .downloadUrl)
+            url=$(curl -fsSL --retry 3 --max-time 30 --range 0-0 -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36" -o /dev/null -w '%{url_effective}' "https://api2.cursor.sh/updates/download/golden/$platform/cursor/latest")
             printf '%s\t%s\n' "$asset" "$url" >> urls
           done <<'EOF'
-          win32-x64-user Cursor-Windows-x64.exe
-          linux-x64 Cursor-Linux-x64.AppImage
-          darwin-universal Cursor-macOS-universal.dmg
+          win32-x64-user Grok-Build-Windows-x64.exe
+          linux-x64 Grok-Build-Linux-x64.AppImage
+          darwin-universal Grok-Build-macOS-universal.dmg
           EOF
 
           ver=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' urls | head -1 || true)
