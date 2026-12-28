@@ -30,7 +30,7 @@ jobs:
 
           ver=$(grep -oE '[0-9]+\.[0-9]+\.[0-9]+' urls | head -1 || true)
           [ -n "$ver" ] || { echo "failed to extract version" >&2; exit 1; }
-          title="Cursor v$ver"
+          title="Grok Build v$ver"
 
           if cur=$(gh release view latest --json name --jq .name 2>/dev/null); then
             [ "$cur" = "$title" ] && exit
